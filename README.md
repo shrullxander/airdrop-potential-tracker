@@ -1,0 +1,127 @@
+# Airdrop Potential Tracker
+
+A read-only command-line tool that checks a wallet's on-chain activity
+(EVM + Solana) against a curated list of potential-airdrop projects and
+prints a done / not-done checklist plus a simple activity score.
+
+> **Disclaimer:** This is a heuristic guide, **not a guarantee of any
+> airdrop**. Airdrop criteria are set by each project, change without
+> notice, and are often undisclosed. On-chain activity is only one
+> possible factor. Never pay anyone who promises you an airdrop, and
+> **never share your private key or seed phrase with anyone**.
+
+## What it checks
+
+- **Per-chain activity** — transaction count, balance, first/last
+  transaction date (via public JSON-RPC endpoints, no key needed).
+- **Chains used** — Ethereum, Base, Arbitrum, Optimism, Linea, Scroll,
+  zkSync, Polygon, BNB Chain, Zora, Abstract, Soneium, Unichain, Ink,
+  Berachain, Story, Monad Testnet, MegaETH Testnet.
+- **Bridge usage** — interactions with known bridge contracts.
+- **Protocols** — interactions with known DEX routers, marketplaces
+  (Uniswap, 1inch, PancakeSwap, OpenSea Seaport, ...).
+- **Solana** — balance, recent signatures and program interactions
+  (Jupiter, Raydium, Orca, ...) via the public Solana RPC.
+- **Checklist** — each project in `projects.json` has tasks; the tool
+  marks them `DONE`, `TODO`, `UNKNOWN` (data unavailable) or `MANUAL`
+  (off-chain, verify yourself).
+
+## Safety
+
+This tool is **read-only**. It only queries public data. It never asks
+for a private key, seed phrase, or wallet connection, and it cannot move
+funds. Your address is only ever sent to public RPCs / explorers as a
+query parameter, exactly as a block explorer would.
+
+## Install
+
+```bash
+git clone https://github.com/shrullxander/airdrop-potential-tracker.git
+cd airdrop-potential-tracker
+pip install -r requirements.txt
+```
+
+Python 3.10+ and the `requests` library are the only requirements.
+
+## Usage
+
+```bash
+# Check an EVM wallet
+python3 airdrop_tracker.py --address 0xYourWalletAddress
+
+# Also check a Solana wallet
+python3 airdrop_tracker.py --address 0x... --solana YourSolanaAddress
+
+# Only check some chains
+python3 airdrop_tracker.py --address 0x... --chains ethereum,base,arbitrum
+
+# Sample more transactions per chain (default 500)
+python3 airdrop_tracker.py --address 0x... --max-txs 1000
+
+# Machine-readable output
+python3 airdrop_tracker.py --address 0x... --json
+```
+
+Example:
+
+```
+$ python3 airdrop_tracker.py --address 0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045
+...
+Ethereum    12345 txs | 234.5678 ETH | first 2015-08-07 | last 2026-11-30, sampled 500 txs
+Base          321 txs | 1.2345 ETH | first 2024-01-12 | last 2026-10-02, sampled 321 txs
+Chains used: 4
+...
+ACTIVITY SCORE: 87/100 — Very active — broad multi-chain history
+```
+
+## How the data is fetched
+
+- **Balances / tx counts:** public JSON-RPC endpoints listed in
+  `config.json` (PublicNode, dRPC, official chain RPCs). Several
+  fallbacks are configured per chain.
+- **Transaction history:** keyless Blockscout-compatible APIs
+  (`eth.blockscout.com`, `optimism.blockscout.com`, ...). Some
+  Blockscout instances sit behind bot protection and may be unreachable
+  from some networks — in that case the chain still shows its balance
+  and tx count, but history-based checks report `UNKNOWN`.
+- **Optional Etherscan key:** for full history on every chain, copy
+  `.env.example` to `.env` and add a free key from
+  https://etherscan.io/apis. The tool then falls back to the Etherscan
+  V2 API (`chainid` per chain) when Blockscout has no data.
+
+## Customising
+
+- `projects.json` — the curated project list. Edit it to add, remove or
+  update projects. Only use **official** links. `last_updated` records
+  when the list was last curated.
+- `known_contracts.json` — labelled contract addresses used for bridge /
+  DEX / marketplace detection. Only high-confidence, well-known
+  addresses are included; extend it with addresses you have verified.
+- `config.json` — chains, RPC endpoints and explorer URLs.
+
+## Activity score
+
+A 0–100 heuristic: up to 30 for chains used, 25 for total transactions,
+15 for wallet age, 15 for distinct protocols, 10 for bridge use, 5 for
+Solana activity. The weights are arbitrary and documented in the code —
+a high score means an active wallet, nothing more.
+
+## Known limits
+
+- Transaction history is sampled (default 500 txs per chain, most
+  recent first). Very active wallets are under-sampled; protocol and
+  bridge detection only sees the sample.
+- Some explorer endpoints are unreachable from some networks (bot
+  protection). History-based checks then report `UNKNOWN`; balances and
+  tx counts still work.
+- Testnet chains have no explorer configured, so only their tx count
+  (from RPC) is checked.
+- Solana program detection inspects only the 15 most recent sampled
+  transactions.
+- The project list goes stale fast — check `last_updated` in
+  `projects.json` and verify a project's current status on its official
+  site before acting.
+
+## License
+
+MIT — see [LICENSE](LICENSE).
