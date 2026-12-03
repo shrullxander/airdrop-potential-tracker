@@ -16,7 +16,7 @@ prints a done / not-done checklist plus a simple activity score.
   transaction date (via public JSON-RPC endpoints, no key needed).
 - **Chains used** — Ethereum, Base, Arbitrum, Optimism, Linea, Scroll,
   zkSync, Polygon, BNB Chain, Zora, Abstract, Soneium, Unichain, Ink,
-  Berachain, Story, Monad Testnet, MegaETH Testnet.
+  Berachain, Story, Monad Testnet, MegaETH Testnet, RISE Testnet.
 - **Bridge usage** — interactions with known bridge contracts.
 - **Protocols** — interactions with known DEX routers, marketplaces
   (Uniswap, 1inch, PancakeSwap, OpenSea Seaport, ...).
@@ -111,16 +111,39 @@ a high score means an active wallet, nothing more.
 - Transaction history is sampled (default 500 txs per chain, most
   recent first). Very active wallets are under-sampled; protocol and
   bridge detection only sees the sample.
+- Activity metrics count only transactions the wallet **sent**. A chain
+  where the wallet only ever received funds shows `sampled N txs
+  (received only)` — receiving is not activity and does not count
+  toward the score or the checklist.
+- The score depends on which explorers answer on a given run, so the
+  same wallet can score a few points differently between runs (e.g.
+  vitalik.eth scored 76 one run and 85 the next, as more explorers
+  answered). Treat the score as a rough gauge, not a precise ranking.
 - Some explorer endpoints are unreachable from some networks (bot
   protection). History-based checks then report `UNKNOWN`; balances and
-  tx counts still work.
+  tx counts still work. Specifically, as verified 2026-12-02:
+  Base, Arbitrum and Polygon Blockscout return Cloudflare 403s, and
+  the BNB Chain Blockscout instance is dead (404) — BNB history now
+  only works with an Etherscan key. Keyless alternatives were tested
+  and do not help: Etherscan V2 requires a key on every chain
+  (Base/Optimism free tier is not supported at all), the old
+  basescan/arbiscan/bscscan/polygonscan V1 endpoints are deprecated
+  and redirect to keyed V2, and Routescan only supports Ethereum
+  (chain 1). A free Etherscan key (see above) remains the only path
+  to full history on the blocked chains.
 - Testnet chains have no explorer configured, so only their tx count
   (from RPC) is checked.
 - Solana program detection inspects only the 15 most recent sampled
-  transactions.
+  transactions, and the Solana "first" date is the oldest of the
+  sampled signatures, not the wallet's first-ever transaction.
 - The project list goes stale fast — check `last_updated` in
   `projects.json` and verify a project's current status on its official
-  site before acting.
+  site before acting. Abstract was removed from the list on 2026-12-02:
+  the chain is winding down and stops producing blocks on 2026-12-15.
+  On 2026-12-03 Monad, Linea, MegaETH, MetaMask, Story and Kamino were
+  removed (tokens launched / airdrops concluded, no live program) and
+  RISE Chain was added; OpenSea moved to speculative (SEA TGE postponed,
+  last rewards wave ended 30 Mar 2026). See the note in `projects.json`.
 
 ## License
 

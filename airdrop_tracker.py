@@ -29,7 +29,7 @@ except ImportError:  # pragma: no cover
     print("Missing dependency: requests. Install it with: pip install -r requirements.txt")
     sys.exit(1)
 
-VERSION = "0.1.0"
+VERSION = "0.1.1"
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 RPC_TIMEOUT = 10
 EXPLORER_TIMEOUT = 20
@@ -126,6 +126,7 @@ def fetch_chain_stats(chain_key, chain, address, max_txs, etherscan_key):
         "first_tx": None,
         "last_tx": None,
         "sampled_txs": 0,
+        "outgoing_sampled": 0,
         "history_available": False,
         "txs": [],
     }
@@ -152,6 +153,15 @@ def fetch_chain_stats(chain_key, chain, address, max_txs, etherscan_key):
         stats["history_available"] = True
         stats["txs"] = txs
         stats["sampled_txs"] = len(txs)
+        # Outgoing txs in the sample (sent by the wallet). The Blockscout /
+        # Etherscan txlist includes inbound transfers too, and the RPC
+        # tx count is the outgoing nonce — so when the nonce call fails or
+        # the wallet only ever received funds, this is the only proof of
+        # real activity on the chain. It also rescues the score / checklist
+        # when eth_getTransactionCount transiently returns 0.
+        stats["outgoing_sampled"] = sum(
+            1 for t in txs if (t.get("from") or "").lower() == address
+        )
         stamps = [int(t["timeStamp"]) for t in txs if t.get("timeStamp", "").isdigit()]
         if stamps:
             # last = newest in the sample; first = oldest tx ever (separate
@@ -296,8 +306,16 @@ def _etherscan_txlist(chain_id, address, max_txs, api_key):
 
 # ---------------------------------------------------------------- tx analysis
 
-def analyze_txs(chain_stats, contracts):
-    """Summarise sampled transactions: distinct protocols, bridges, DEX use."""
+def analyze_txs(chain_stats, contracts, address):
+    """Summarise sampled transactions: distinct protocols, bridges, DEX use.
+
+    Only outgoing transactions (sent by the wallet) count as activity.
+    The explorer txlist also returns inbound transfers (to == wallet);
+    counting those would credit the wallet for things other people did —
+    e.g. a wallet that only ever received funds would show active days
+    and a counterparty (itself). Contract creations have an empty 'to'
+    and are still counted as activity via their timestamp.
+    """
     label_hits = {}   # label -> {"category": str, "count": int}
     bridge_hits = {}
     dex_hits = {}
@@ -306,6 +324,8 @@ def analyze_txs(chain_stats, contracts):
     for stats in chain_stats:
         for tx in stats.get("txs", []):
             to = (tx.get("to") or "").lower()
+            if to == address:
+                continue  # inbound transfer to the wallet, not its activity
             if to:
                 counterparties.add(to)
                 entry = contracts.get(to)
@@ -406,7 +426,8 @@ def compute_score(chain_stats, analysis, solana_stats):
     """Heuristic 0-100 activity score. Arbitrary weights — documented here
     and in the README; a high score does not mean an airdrop is coming."""
     score = 0
-    used_chains = [s for s in chain_stats if s["available"] and s["tx_count"] > 0]
+    used_chains = [s for s in chain_stats
+                   if s["available"] and (s["tx_count"] > 0 or s.get("outgoing_sampled", 0) > 0)]
     score += min(len(used_chains) * 10, 30)
     total_txs = sum(s["tx_count"] for s in chain_stats)
     if total_txs >= 200:
@@ -452,11 +473,14 @@ def evaluate_projects(projects, chain_stats, analysis, solana_stats):
     """Evaluate each task. Status is one of: done / todo / unknown / manual."""
     by_chain = {s["key"]: s for s in chain_stats}
     contracts_seen = set()
+    contracts_by_chain = {}
     for stats in chain_stats:
+        seen = contracts_by_chain.setdefault(stats["key"], set())
         for tx in stats.get("txs", []):
             to = (tx.get("to") or "").lower()
             if to:
                 contracts_seen.add(to)
+                seen.add(to)
     labels_seen = set(analysis["labels"])
     results = []
     for project in projects:
@@ -473,15 +497,26 @@ def evaluate_projects(projects, chain_stats, analysis, solana_stats):
                     status, evidence = "unknown", "chain data unavailable"
                 else:
                     need = int(check.get("min_tx", 1))
-                    if st["tx_count"] >= need:
+                    # Outgoing nonce from RPC, rescued by sampled outbound
+                    # txs when the nonce call failed or returned 0.
+                    n = max(st["tx_count"], st.get("outgoing_sampled", 0))
+                    if n >= need:
                         status = "done"
-                        evidence = f"{st['tx_count']} txs on {st['name']}"
+                        evidence = f"{n} txs on {st['name']}"
                     else:
-                        evidence = f"only {st['tx_count']} txs on {st['name']} (need {need})"
+                        evidence = f"only {n} txs on {st['name']} (need {need})"
             elif ctype == "contract":
                 addrs = {a.lower() for a in check.get("addresses", [])}
-                hit = contracts_seen & addrs
                 chain = check.get("chain")
+                # A chain-scoped check must only match interactions on that
+                # chain: the same contract (e.g. OpenSea Seaport) is deployed
+                # at the same address on many chains, so matching against the
+                # global set would wrongly credit e.g. a Base interaction
+                # towards the Ethereum check.
+                if chain:
+                    hit = contracts_by_chain.get(chain, set()) & addrs
+                else:
+                    hit = contracts_seen & addrs
                 no_history = not any(s.get("history_available") for s in chain_stats)
                 if chain and not by_chain.get(chain, {}).get("history_available"):
                     status, evidence = "unknown", f"no tx history for {chain}"
@@ -558,10 +593,18 @@ def print_report(address, solana_address, chain_stats, analysis, solana_stats,
             continue
         first = fmt_date(s["first_tx"])
         last = fmt_date(s["last_tx"])
-        hist = f", sampled {s['sampled_txs']} txs" if s["history_available"] else ", history unavailable"
+        if s["history_available"]:
+            hist = f", sampled {s['sampled_txs']} txs"
+            if s["tx_count"] == 0 and s.get("outgoing_sampled", 0) == 0:
+                # Nonce is 0 but history exists: the wallet only ever
+                # received funds on this chain, it never sent anything.
+                hist += " (received only)"
+        else:
+            hist = ", history unavailable"
         print(f"{s['name']:<12} {s['tx_count']:>7} txs | {fmt_amount(s['balance'])} {s['symbol']} | "
               f"first {first} | last {last}{hist}")
-    used = [s["name"] for s in chain_stats if s["available"] and s["tx_count"] > 0]
+    used = [s["name"] for s in chain_stats
+            if s["available"] and (s["tx_count"] > 0 or s.get("outgoing_sampled", 0) > 0)]
     print(f"Chains used: {len(used)}" + (f" ({', '.join(used)})" if used else ""))
     print(f"Distinct contracts interacted with (sampled): {analysis['distinct_counterparties']}")
     print(f"Active days (sampled): {analysis['active_days']}")
@@ -587,7 +630,9 @@ def print_report(address, solana_address, chain_stats, analysis, solana_stats,
         else:
             print(f"  Balance: {fmt_amount(solana_stats['balance_sol'])} SOL")
             print(f"  Signatures sampled: {solana_stats['signature_count_sampled']}")
-            print(f"  First: {fmt_date(solana_stats['first_tx'])} | Last: {fmt_date(solana_stats['last_tx'])}")
+            # First/last are the oldest/newest of the sampled signatures,
+            # not the wallet's first-ever transaction.
+            print(f"  First (sampled): {fmt_date(solana_stats['first_tx'])} | Last (sampled): {fmt_date(solana_stats['last_tx'])}")
             if solana_stats.get("programs"):
                 print("  Programs seen: " + ", ".join(
                     f"{p[:16]}... x{n}" for p, n in list(solana_stats["programs"].items())[:8]))
@@ -694,7 +739,7 @@ def main():
             chain_stats.append(fut.result())
     chain_stats.sort(key=lambda s: -s["tx_count"])
 
-    analysis = analyze_txs(chain_stats, contracts)
+    analysis = analyze_txs(chain_stats, contracts, address)
     solana_stats = fetch_solana_stats(solana_address) if solana_address else None
     score = compute_score(chain_stats, analysis, solana_stats)
     project_results = evaluate_projects(projects, chain_stats, analysis, solana_stats)
