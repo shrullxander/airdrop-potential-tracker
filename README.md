@@ -16,7 +16,7 @@ prints a done / not-done checklist plus a simple activity score.
   transaction date (via public JSON-RPC endpoints, no key needed).
 - **Chains used** — Ethereum, Base, Arbitrum, Optimism, Linea, Scroll,
   zkSync, Polygon, BNB Chain, Zora, Abstract, Soneium, Unichain, Ink,
-  Berachain, Story, Monad Testnet, MegaETH Testnet, RISE Testnet.
+  Berachain, Story, Monad Testnet, MegaETH Testnet, RISE Testnet, RISE.
 - **Bridge usage** — interactions with known bridge contracts.
 - **Protocols** — interactions with known DEX routers, marketplaces
   (Uniswap, 1inch, PancakeSwap, OpenSea Seaport, ...).
@@ -131,8 +131,8 @@ a high score means an active wallet, nothing more.
   and redirect to keyed V2, and Routescan only supports Ethereum
   (chain 1). A free Etherscan key (see above) remains the only path
   to full history on the blocked chains.
-- Testnet chains have no explorer configured, so only their tx count
-  (from RPC) is checked.
+- Testnet chains (and RISE mainnet) have no explorer configured, so only
+  their tx count (from RPC) is checked.
 - Solana program detection inspects only the 15 most recent sampled
   transactions, and the Solana "first" date is the oldest of the
   sampled signatures, not the wallet's first-ever transaction.
@@ -144,6 +144,22 @@ a high score means an active wallet, nothing more.
   removed (tokens launched / airdrops concluded, no live program) and
   RISE Chain was added; OpenSea moved to speculative (SEA TGE postponed,
   last rewards wave ended 30 Mar 2026). See the note in `projects.json`.
+  On 2026-12-04 RISE Chain mainnet (live since May 2026, chain 4153;
+  RISEx Season 1 Ignite points live) replaced the testnet-only entry and
+  its status moved to points-program; Ink moved to points-program (Ink
+  Points live since Apr 2026, INK confirmed, TGE date unannounced);
+  Zora moved to active (ZORA launched Apr 2025, retroactive claim closes
+  2026-12-31, creator fee rewards ongoing); Soneium announced a planned
+  SONEIUM token on 26 Oct 2026 (TGE TBD, no airdrop confirmed); Jupiter's
+  Jupuary 2026 was postponed indefinitely and ASR (50M JUP/quarter) is the
+  live reward; Berachain deprecated BGT in May 2026 (WBERA is now the PoL
+  emission token) and HONEY is now Bera USD, with no second airdrop
+  announced. Added Variational (confirmed 32% VAR genesis airdrop, TGE
+  Q4 2026) and Polymarket (rumored — executives promised a token/airdrop,
+  nothing announced). Also fixed: an explorer that answers with an empty
+  transaction list now counts as history available, so a wallet with
+  genuinely no transactions reports TODO instead of UNKNOWN on
+  contract/bridge/DEX checks.
 
 ## License
 

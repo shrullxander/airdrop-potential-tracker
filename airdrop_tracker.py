@@ -29,7 +29,7 @@ except ImportError:  # pragma: no cover
     print("Missing dependency: requests. Install it with: pip install -r requirements.txt")
     sys.exit(1)
 
-VERSION = "0.1.1"
+VERSION = "0.1.2"
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 RPC_TIMEOUT = 10
 EXPLORER_TIMEOUT = 20
@@ -149,7 +149,11 @@ def fetch_chain_stats(chain_key, chain, address, max_txs, etherscan_key):
         stats["balance"] = 0.0
 
     txs = fetch_tx_history(chain, address, max_txs, etherscan_key)
-    if txs:
+    if txs is not None:
+        # The explorer answered — even an empty list is real history
+        # (the wallet has no transactions on this chain), so history
+        # counts as available and checklist checks report TODO, not
+        # UNKNOWN, when nothing matches.
         stats["history_available"] = True
         stats["txs"] = txs
         stats["sampled_txs"] = len(txs)
@@ -221,18 +225,22 @@ def _etherscan_first_tx(chain_id, address, api_key):
 
 
 def fetch_tx_history(chain, address, max_txs, etherscan_key):
-    """Return up to max_txs transactions (most recent first)."""
-    txs = []
+    """Return up to max_txs transactions (most recent first), or None if no
+    explorer could be reached. An empty list means the explorer answered
+    and the wallet genuinely has no transactions — that is history, not
+    missing data, so callers must not treat it as unavailable."""
+    txs = None
     base = chain.get("blockscout")
     if base:
         txs = _blockscout_txlist(base, address, max_txs)
-    if not txs and etherscan_key and chain.get("etherscan_chain_id"):
+    if txs is None and etherscan_key and chain.get("etherscan_chain_id"):
         txs = _etherscan_txlist(chain["etherscan_chain_id"], address, max_txs, etherscan_key)
     return txs
 
 
 def _blockscout_txlist(base, address, max_txs):
     out = []
+    answered = False  # True once an explorer page returns a tx list
     page = 1
     per_page = 200
     while len(out) < max_txs:
@@ -254,8 +262,13 @@ def _blockscout_txlist(base, address, max_txs):
             )
             data = resp.json()
         except Exception:
-            return out
+            # A failed page after some answered pages still yields the
+            # partial sample; a failure before any answer means the
+            # explorer was unreachable (None), not "no transactions".
+            return out if answered else None
         result = data.get("result")
+        if isinstance(result, list):
+            answered = True
         if not isinstance(result, list) or not result:
             break
         out.extend(result)
@@ -264,11 +277,12 @@ def _blockscout_txlist(base, address, max_txs):
         page += 1
         if page > 10:  # safety cap: 2000 txs max per chain
             break
-    return out[:max_txs]
+    return out[:max_txs] if answered else None
 
 
 def _etherscan_txlist(chain_id, address, max_txs, api_key):
     out = []
+    answered = False  # True once an explorer page returns a tx list
     page = 1
     per_page = 200
     while len(out) < max_txs:
@@ -291,8 +305,10 @@ def _etherscan_txlist(chain_id, address, max_txs, api_key):
             )
             data = resp.json()
         except Exception:
-            return out
+            return out if answered else None
         result = data.get("result")
+        if isinstance(result, list):
+            answered = True
         if not isinstance(result, list) or not result:
             break
         out.extend(result)
@@ -301,7 +317,7 @@ def _etherscan_txlist(chain_id, address, max_txs, api_key):
         page += 1
         if page > 10:
             break
-    return out[:max_txs]
+    return out[:max_txs] if answered else None
 
 
 # ---------------------------------------------------------------- tx analysis
