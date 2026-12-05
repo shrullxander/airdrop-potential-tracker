@@ -16,7 +16,8 @@ prints a done / not-done checklist plus a simple activity score.
   transaction date (via public JSON-RPC endpoints, no key needed).
 - **Chains used** — Ethereum, Base, Arbitrum, Optimism, Linea, Scroll,
   zkSync, Polygon, BNB Chain, Zora, Abstract, Soneium, Unichain, Ink,
-  Berachain, Story, Monad Testnet, MegaETH Testnet, RISE Testnet, RISE.
+  Berachain, Story, Monad Testnet, MegaETH Testnet, RISE Testnet, RISE,
+  Robinhood Chain.
 - **Bridge usage** — interactions with known bridge contracts.
 - **Protocols** — interactions with known DEX routers, marketplaces
   (Uniswap, 1inch, PancakeSwap, OpenSea Seaport, ...).
@@ -124,7 +125,11 @@ a high score means an active wallet, nothing more.
   tx counts still work. Specifically, as verified 2026-12-02:
   Base, Arbitrum and Polygon Blockscout return Cloudflare 403s, and
   the BNB Chain Blockscout instance is dead (404) — BNB history now
-  only works with an Etherscan key. Keyless alternatives were tested
+  only works with an Etherscan key. Robinhood Chain's Blockscout also
+  returns a Cloudflare 403, and its single public RPC rate-limits
+  bursts (HTTP 429), so the chain often reports unavailable or history
+  UNKNOWN from this network; `rpc_call` retries transient 429/5xx
+  responses, which recovers most of those cases. Keyless alternatives were tested
   and do not help: Etherscan V2 requires a key on every chain
   (Base/Optimism free tier is not supported at all), the old
   basescan/arbiscan/bscscan/polygonscan V1 endpoints are deprecated
@@ -148,8 +153,8 @@ a high score means an active wallet, nothing more.
   RISEx Season 1 Ignite points live) replaced the testnet-only entry and
   its status moved to points-program; Ink moved to points-program (Ink
   Points live since Apr 2026, INK confirmed, TGE date unannounced);
-  Zora moved to active (ZORA launched Apr 2025, retroactive claim closes
-  2026-12-31, creator fee rewards ongoing); Soneium announced a planned
+  Zora moved to active (ZORA launched Apr 2025, retroactive claim open,
+  creator fee rewards ongoing); Soneium announced a planned
   SONEIUM token on 26 Oct 2026 (TGE TBD, no airdrop confirmed); Jupiter's
   Jupuary 2026 was postponed indefinitely and ASR (50M JUP/quarter) is the
   live reward; Berachain deprecated BGT in May 2026 (WBERA is now the PoL
@@ -159,7 +164,19 @@ a high score means an active wallet, nothing more.
   nothing announced). Also fixed: an explorer that answers with an empty
   transaction list now counts as history available, so a wallet with
   genuinely no transactions reports TODO instead of UNKNOWN on
-  contract/bridge/DEX checks.
+  contract/bridge/DEX checks. On 2026-12-05 the Zora retroactive-claim
+  deadline was corrected — Zora's official FAQ says there is NO claim
+  deadline (unclaimed tokens stay in the claim contract indefinitely);
+  2026-12-31 is the next investor/team token unlock, not a claim
+  deadline. Variational registration opened 1 Dec 2026 (closes 27 Feb
+  2027). Added Arcus (Season 1 points live on Robinhood Chain, 250,000
+  pts/week, ends by end of H1 2027) and Robinhood Chain (4663) to
+  config.json. Noted Jupiter's Q3 2026 ASR claim window (until 12 Jan
+  2027) and RISE Ignite's weekly points (200,000/week, ends by Q2 2027).
+  Also fixed: JSON-RPC calls now retry transient HTTP 429 / 5xx
+  responses with a short backoff, so a rate-limited public RPC no longer
+  reports a wrong 0 transaction count / 0 balance (verified live on the
+  Robinhood Chain public RPC: vitalik.eth reads 14 txs there).
 
 ## License
 

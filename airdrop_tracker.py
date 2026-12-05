@@ -20,6 +20,7 @@ import json
 import os
 import re
 import sys
+import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime, timezone
 
@@ -29,7 +30,7 @@ except ImportError:  # pragma: no cover
     print("Missing dependency: requests. Install it with: pip install -r requirements.txt")
     sys.exit(1)
 
-VERSION = "0.1.2"
+VERSION = "0.1.3"
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 RPC_TIMEOUT = 10
 EXPLORER_TIMEOUT = 20
@@ -86,20 +87,43 @@ def fmt_amount(value, decimals=4):
 # ---------------------------------------------------------------- RPC helpers
 
 def rpc_call(url, method, params, timeout=RPC_TIMEOUT):
-    """Single JSON-RPC call. Returns result or None on any failure."""
-    try:
-        resp = requests.post(
-            url,
-            json={"jsonrpc": "2.0", "id": 1, "method": method, "params": params},
-            timeout=timeout,
-            headers={"Content-Type": "application/json"},
-        )
-        data = resp.json()
+    """Single JSON-RPC call. Returns result or None on any failure.
+
+    Retries transient HTTP 429 / 5xx responses with a short backoff:
+    shared public RPCs rate-limit bursts, and a single 429 on
+    eth_getTransactionCount must not turn into a wrong "0 transactions"
+    (or a 429 on eth_getBalance into a wrong "0 balance") for that
+    chain. Verified 2026-12-05 on the Robinhood Chain public RPC:
+    two back-to-back calls got a 429 on the second, while a single
+    call after a pause returned 200. Connection errors and timeouts
+    are still an immediate None (the endpoint is down, not busy),
+    and a JSON-RPC error object is still a final None.
+    """
+    delay = 1.0
+    for attempt in range(3):
+        try:
+            resp = requests.post(
+                url,
+                json={"jsonrpc": "2.0", "id": 1, "method": method, "params": params},
+                timeout=timeout,
+                headers={"Content-Type": "application/json"},
+            )
+        except Exception:
+            return None
+        if resp.status_code == 429 or resp.status_code >= 500:
+            if attempt < 2:
+                time.sleep(delay)
+                delay *= 2
+                continue
+            return None
+        try:
+            data = resp.json()
+        except Exception:
+            return None
         if "error" in data:
             return None
         return data.get("result")
-    except Exception:
-        return None
+    return None
 
 
 def rpc_call_any(urls, method, params):
