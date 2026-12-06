@@ -30,7 +30,7 @@ except ImportError:  # pragma: no cover
     print("Missing dependency: requests. Install it with: pip install -r requirements.txt")
     sys.exit(1)
 
-VERSION = "0.1.3"
+VERSION = "0.1.4"
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 RPC_TIMEOUT = 10
 EXPLORER_TIMEOUT = 20
@@ -635,9 +635,12 @@ def print_report(address, solana_address, chain_stats, analysis, solana_stats,
         last = fmt_date(s["last_tx"])
         if s["history_available"]:
             hist = f", sampled {s['sampled_txs']} txs"
-            if s["tx_count"] == 0 and s.get("outgoing_sampled", 0) == 0:
-                # Nonce is 0 but history exists: the wallet only ever
-                # received funds on this chain, it never sent anything.
+            if (s["sampled_txs"] > 0 and s["tx_count"] == 0
+                    and s.get("outgoing_sampled", 0) == 0):
+                # Nonce is 0 but the sample holds received txs: the
+                # wallet only ever received funds on this chain, it
+                # never sent anything. With an empty sample the wallet
+                # received nothing either, so no label at all.
                 hist += " (received only)"
         else:
             hist = ", history unavailable"

@@ -15,7 +15,7 @@ prints a done / not-done checklist plus a simple activity score.
 - **Per-chain activity** — transaction count, balance, first/last
   transaction date (via public JSON-RPC endpoints, no key needed).
 - **Chains used** — Ethereum, Base, Arbitrum, Optimism, Linea, Scroll,
-  zkSync, Polygon, BNB Chain, Zora, Abstract, Soneium, Unichain, Ink,
+  zkSync, Polygon, BNB Chain, Zora, Soneium, Unichain, Ink,
   Berachain, Story, Monad Testnet, MegaETH Testnet, RISE Testnet, RISE,
   Robinhood Chain.
 - **Bridge usage** — interactions with known bridge contracts.
@@ -176,7 +176,16 @@ a high score means an active wallet, nothing more.
   Also fixed: JSON-RPC calls now retry transient HTTP 429 / 5xx
   responses with a short backoff, so a rate-limited public RPC no longer
   reports a wrong 0 transaction count / 0 balance (verified live on the
-  Robinhood Chain public RPC: vitalik.eth reads 14 txs there).
+  Robinhood Chain public RPC: vitalik.eth reads 14 txs there). On
+  2026-12-06 the project list was refreshed (Variational's two-wave
+  distribution and still-unannounced initial cutoff, Ink still dateless
+  at ~8% by 31 Dec 2026, Polymarket 2% by 31 Dec 2026 / 9% by 30 Jun
+  2027, OpenSea still dateless) and the Abstract chain was removed from
+  `config.json` — it stops producing blocks on 2026-12-15, so it is no
+  longer checked at all. Also fixed: a chain whose explorer answers
+  with an empty transaction list no longer prints "(received only)" —
+  with zero sampled txs the wallet received nothing, so the label only
+  applies when the sample actually holds received txs.
 
 ## License
 
