@@ -30,7 +30,7 @@ except ImportError:  # pragma: no cover
     print("Missing dependency: requests. Install it with: pip install -r requirements.txt")
     sys.exit(1)
 
-VERSION = "0.1.4"
+VERSION = "0.1.5"
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 RPC_TIMEOUT = 10
 EXPLORER_TIMEOUT = 20
@@ -190,10 +190,14 @@ def fetch_chain_stats(chain_key, chain, address, max_txs, etherscan_key):
         stats["outgoing_sampled"] = sum(
             1 for t in txs if (t.get("from") or "").lower() == address
         )
-        stamps = [int(t["timeStamp"]) for t in txs if t.get("timeStamp", "").isdigit()]
+        stamps = [int(t["timeStamp"]) for t in txs
+                if t.get("timeStamp", "").isdigit()
+                and (t.get("from") or "").lower() == address]
         if stamps:
-            # last = newest in the sample; first = oldest tx ever (separate
-            # ascending query — the sample only holds the most recent txs).
+            # Only transactions the wallet SENT count as its activity:
+            # an inbound-only sample (wallet only ever received funds)
+            # must not yield first/last dates — receiving is not
+            # activity and must not feed the wallet-age score.
             stats["last_tx"] = max(stamps)
             first = fetch_first_tx(chain, address, etherscan_key)
             stats["first_tx"] = first if first is not None else min(stamps)
@@ -201,7 +205,12 @@ def fetch_chain_stats(chain_key, chain, address, max_txs, etherscan_key):
 
 
 def fetch_first_tx(chain, address, etherscan_key):
-    """Timestamp of the wallet's oldest transaction, or None."""
+    """Timestamp of the wallet's oldest SENT transaction, or None.
+
+    Only outgoing transactions count: the oldest entry in the
+    ascending txlist is often an inbound funding transfer, which
+    is not the wallet's activity and must not feed the age score.
+    """
     base = chain.get("blockscout")
     ts = None
     if base:
@@ -211,41 +220,56 @@ def fetch_first_tx(chain, address, etherscan_key):
     return ts
 
 
-def _first_tx_from_result(result):
-    if isinstance(result, list) and result:
-        ts = result[0].get("timeStamp", "")
-        if ts.isdigit():
-            return int(ts)
+def _first_tx_from_result(result, address):
+    """Timestamp of the first SENT tx in an ascending txlist page."""
+    if isinstance(result, list):
+        for tx in result:
+            if (tx.get("from") or "").lower() == address:
+                ts = tx.get("timeStamp", "")
+                if ts.isdigit():
+                    return int(ts)
     return None
 
 
 def _blockscout_first_tx(base, address):
-    try:
-        resp = requests.get(
-            base,
-            params={"module": "account", "action": "txlist", "address": address,
-                    "startblock": 0, "endblock": 99999999, "page": 1,
-                    "offset": 1, "sort": "asc"},
-            timeout=EXPLORER_TIMEOUT,
-            headers={"User-Agent": "airdrop-potential-tracker/0.1"},
-        )
-        return _first_tx_from_result(resp.json().get("result"))
-    except Exception:
-        return None
+    # A wallet's first transactions are often inbound funding, so
+    # scan the oldest pages for the first one it actually sent
+    # (up to 300 oldest txs — beyond that the sampled minimum is
+    # the fallback, which never credits inbound activity).
+    for page in (1, 2, 3):
+        try:
+            resp = requests.get(
+                base,
+                params={"module": "account", "action": "txlist", "address": address,
+                        "startblock": 0, "endblock": 99999999, "page": page,
+                        "offset": 100, "sort": "asc"},
+                timeout=EXPLORER_TIMEOUT,
+                headers={"User-Agent": "airdrop-potential-tracker/0.1"},
+            )
+            ts = _first_tx_from_result(resp.json().get("result"), address)
+        except Exception:
+            return None
+        if ts is not None:
+            return ts
+    return None
 
 
 def _etherscan_first_tx(chain_id, address, api_key):
-    try:
-        resp = requests.get(
-            "https://api.etherscan.io/v2/api",
-            params={"chainid": chain_id, "module": "account", "action": "txlist",
-                    "address": address, "startblock": 0, "endblock": 99999999,
-                    "page": 1, "offset": 1, "sort": "asc", "apikey": api_key},
-            timeout=EXPLORER_TIMEOUT,
-        )
-        return _first_tx_from_result(resp.json().get("result"))
-    except Exception:
-        return None
+    for page in (1, 2, 3):
+        try:
+            resp = requests.get(
+                "https://api.etherscan.io/v2/api",
+                params={"chainid": chain_id, "module": "account", "action": "txlist",
+                        "address": address, "startblock": 0, "endblock": 99999999,
+                        "page": page, "offset": 100, "sort": "asc", "apikey": api_key},
+                timeout=EXPLORER_TIMEOUT,
+            )
+            ts = _first_tx_from_result(resp.json().get("result"), address)
+        except Exception:
+            return None
+        if ts is not None:
+            return ts
+    return None
 
 
 def fetch_tx_history(chain, address, max_txs, etherscan_key):
