@@ -30,7 +30,7 @@ except ImportError:  # pragma: no cover
     print("Missing dependency: requests. Install it with: pip install -r requirements.txt")
     sys.exit(1)
 
-VERSION = "0.1.5"
+VERSION = "0.1.6"
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 RPC_TIMEOUT = 10
 EXPLORER_TIMEOUT = 20
@@ -145,6 +145,7 @@ def fetch_chain_stats(chain_key, chain, address, max_txs, etherscan_key):
         "name": chain.get("name", chain_key),
         "symbol": chain.get("symbol", "ETH"),
         "available": False,
+        "rpc_available": True,
         "balance": 0.0,
         "tx_count": 0,
         "first_tx": None,
@@ -160,20 +161,33 @@ def fetch_chain_stats(chain_key, chain, address, max_txs, etherscan_key):
 
     tx_count_hex = rpc_call_any(rpcs, "eth_getTransactionCount", [address, "latest"])
     balance_hex = rpc_call_any(rpcs, "eth_getBalance", [address, "latest"])
-    if tx_count_hex is None and balance_hex is None:
-        return stats  # RPC unreachable for this chain
-    stats["available"] = True
-    try:
-        stats["tx_count"] = int(tx_count_hex, 16) if tx_count_hex else 0
-    except (TypeError, ValueError):
-        stats["tx_count"] = 0
-    try:
-        stats["balance"] = int(balance_hex, 16) / 10**18 if balance_hex else 0.0
-    except (TypeError, ValueError):
-        stats["balance"] = 0.0
+    # The RPC and the explorer are independent sources: a dead RPC must
+    # not hide a working explorer. Previously both RPC calls failing
+    # returned early and history was never tried, so a chain whose RPC
+    # was down reported fully unavailable (score 0, all its checks
+    # UNKNOWN) even when its Blockscout answered fine — verified
+    # 2026-12-08 by pointing Ethereum at a dead RPC: the chain came
+    # back unavailable with 0 sampled txs despite a live explorer. Now
+    # the history fetch runs either way; the chain counts as available
+    # when either source answers. When only the explorer answered, the
+    # nonce/balance stay 0 — unknown, not zero — and the sampled
+    # outbound txs rescue the score / checklist, as designed.
+    rpc_ok = tx_count_hex is not None or balance_hex is not None
+    stats["rpc_available"] = rpc_ok
+    if rpc_ok:
+        stats["available"] = True
+        try:
+            stats["tx_count"] = int(tx_count_hex, 16) if tx_count_hex else 0
+        except (TypeError, ValueError):
+            stats["tx_count"] = 0
+        try:
+            stats["balance"] = int(balance_hex, 16) / 10**18 if balance_hex else 0.0
+        except (TypeError, ValueError):
+            stats["balance"] = 0.0
 
     txs = fetch_tx_history(chain, address, max_txs, etherscan_key)
     if txs is not None:
+        stats["available"] = True
         # The explorer answered — even an empty list is real history
         # (the wallet has no transactions on this chain), so history
         # counts as available and checklist checks report TODO, not
@@ -666,6 +680,10 @@ def print_report(address, solana_address, chain_stats, analysis, solana_stats,
                 # never sent anything. With an empty sample the wallet
                 # received nothing either, so no label at all.
                 hist += " (received only)"
+            if not s.get("rpc_available", True):
+                # Explorer rescued the chain after the RPC failed: the
+                # 0 tx count / 0 balance above are unknown, not zero.
+                hist += "; RPC unreachable, tx count/balance unknown"
         else:
             hist = ", history unavailable"
         print(f"{s['name']:<12} {s['tx_count']:>7} txs | {fmt_amount(s['balance'])} {s['symbol']} | "

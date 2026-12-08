@@ -196,6 +196,23 @@ a high score means an active wallet, nothing more.
   inbound-only chain (e.g. vitalik.eth on zkSync Era: 500 sampled
   txs, none sent) no longer reports first/last dates, so receiving
   funds no longer counts as activity, matching the documented rule.
+  On 2026-12-08 the project list was refreshed (Variational
+  registration still open with TGE still targeted late 2026 and the
+  initial cutoff still unannounced; week 51 paid 150,000 points to
+  29,079 accounts; Ink still dateless, markets now ~4% by 31 Dec
+  2026; Polymarket still nothing announced; OpenSea still dateless;
+  Soneium 2026 TGE still priced ~2%; RISE Ignite week 20 settles
+  Tue 8 Dec 14:00 UTC). No new project was added — Ondo Perps'
+  Season 1 snapshot was already taken 30 Nov (claims only), and
+  Elyon / Writ Fi testnet points have no verifiable on-chain check.
+  Also fixed: a chain whose RPC is unreachable no longer reports
+  fully unavailable when its explorer still answers — history is
+  now fetched either way, so the chain's sampled transactions (and
+  the outgoing-tx rescue for the score and checklist) still work,
+  and the report marks the tx count / balance as unknown rather
+  than zero (verified live by pointing Ethereum at a dead RPC:
+  score 33 from history alone, was 0). vitalik.eth re-verified at
+  81/100 (v0.1.6), unchanged.
 
 ## License
 
