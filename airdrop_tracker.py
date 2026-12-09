@@ -30,7 +30,7 @@ except ImportError:  # pragma: no cover
     print("Missing dependency: requests. Install it with: pip install -r requirements.txt")
     sys.exit(1)
 
-VERSION = "0.1.6"
+VERSION = "0.1.7"
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 RPC_TIMEOUT = 10
 EXPLORER_TIMEOUT = 20
@@ -507,7 +507,15 @@ def compute_score(chain_stats, analysis, solana_stats):
     used_chains = [s for s in chain_stats
                    if s["available"] and (s["tx_count"] > 0 or s.get("outgoing_sampled", 0) > 0)]
     score += min(len(used_chains) * 10, 30)
-    total_txs = sum(s["tx_count"] for s in chain_stats)
+    # The tx-count bucket uses the same rescued figure as the
+    # checklist: when the RPC nonce call fails, the sampled outbound
+    # txs are the only proof of activity, so a chain whose RPC is
+    # down must not score 0 txs while its checklist shows DONE.
+    # BUG fixed in v0.1.7: total_txs summed only the RPC nonce, so
+    # a rescued chain (nonce 0, 250 sampled outbound txs) scored
+    # 25 where the same history with a working RPC scored 50.
+    total_txs = sum(max(s["tx_count"], s.get("outgoing_sampled", 0))
+                    for s in chain_stats)
     if total_txs >= 200:
         score += 25
     elif total_txs >= 50:

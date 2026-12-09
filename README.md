@@ -196,23 +196,24 @@ a high score means an active wallet, nothing more.
   inbound-only chain (e.g. vitalik.eth on zkSync Era: 500 sampled
   txs, none sent) no longer reports first/last dates, so receiving
   funds no longer counts as activity, matching the documented rule.
-  On 2026-12-08 the project list was refreshed (Variational
+  On 2026-12-09 the project list was refreshed (Variational
   registration still open with TGE still targeted late 2026 and the
-  initial cutoff still unannounced; week 51 paid 150,000 points to
-  29,079 accounts; Ink still dateless, markets now ~4% by 31 Dec
-  2026; Polymarket still nothing announced; OpenSea still dateless;
-  Soneium 2026 TGE still priced ~2%; RISE Ignite week 20 settles
-  Tue 8 Dec 14:00 UTC). No new project was added — Ondo Perps'
-  Season 1 snapshot was already taken 30 Nov (claims only), and
-  Elyon / Writ Fi testnet points have no verifiable on-chain check.
-  Also fixed: a chain whose RPC is unreachable no longer reports
-  fully unavailable when its explorer still answers — history is
-  now fetched either way, so the chain's sampled transactions (and
-  the outgoing-tx rescue for the score and checklist) still work,
-  and the report marks the tx count / balance as unknown rather
-  than zero (verified live by pointing Ethereum at a dead RPC:
-  score 33 from history alone, was 0). vitalik.eth re-verified at
-  81/100 (v0.1.6), unchanged.
+  initial cutoff still unannounced as of 8 Dec; Ink still dateless,
+  markets ~4% by 31 Dec 2026; Polymarket still nothing announced;
+  OpenSea still dateless, markets now ~1% by 31 Dec 2026 (was 5%);
+  Soneium 2026 TGE still priced ~2%; RISE Ignite week 20 paid 8 Dec
+  2026 — 200,000 points to 5,686 accounts — week 21 runs 7–13 Dec
+  and pays Tue 15 Dec). No new project was added — no new candidate
+  with a verifiable on-chain check met the bar (FLOP excluded per
+  standing rule). Also fixed: the activity score's tx-count bucket
+  now uses the same rescued figure as the checklist (max of the RPC
+  nonce and the sampled outbound txs), so a chain whose RPC is down
+  no longer scores 0 txs while its checklist shows DONE (verified
+  with a mocked rescued chain: 25 → 50). vitalik.eth re-verified at
+  80/100 (v0.1.7) — down 1 from 81 on sampled-counterparty variance
+  (54 distinct counterparties in the 500-tx Ethereum sample, was
+  55+); no chain's RPC failed on this run, so the fix itself did not
+  move the score.
 
 ## License
 
