@@ -213,7 +213,21 @@ a high score means an active wallet, nothing more.
   80/100 (v0.1.7) — down 1 from 81 on sampled-counterparty variance
   (54 distinct counterparties in the 500-tx Ethereum sample, was
   55+); no chain's RPC failed on this run, so the fix itself did not
-  move the score.
+  move the score. Re-checked later the same day (retry run):
+  Variational still open, TGE still targeted Q4 2026, cutoff still
+  unannounced; Ink still dateless, markets now ~9% by 31 Dec 2026
+  (was ~4%); Polymarket still nothing announced; OpenSea still
+  dateless, markets ~1% by 31 Dec 2026; Soneium still no TGE date,
+  markets ~2% by 31 Dec 2026; RISE week 21 runs 7–13 Dec and pays
+  Tue 15 Dec; Arcus Season 1 live plus a Real World Rewards
+  competition 7–21 Dec 2026 ($20,000 USDG + 20,000 pts, RWA perps).
+  Also fixed (v0.1.8): when only one of the two RPC calls for a
+  chain failed, the failed figure was reported as 0 — a wallet
+  holding funds showed "0.0000 ETH" (verified with a mocked
+  eth_getBalance failure); the tx count and balance are now tracked
+  separately and an unavailable figure prints as "?" with a caveat,
+  and "(received only)" now requires a known-zero nonce. vitalik.eth
+  re-verified at 80/100 (v0.1.8) — unchanged from the morning run.
 
 ## License
 

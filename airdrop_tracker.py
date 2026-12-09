@@ -30,7 +30,7 @@ except ImportError:  # pragma: no cover
     print("Missing dependency: requests. Install it with: pip install -r requirements.txt")
     sys.exit(1)
 
-VERSION = "0.1.7"
+VERSION = "0.1.8"
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 RPC_TIMEOUT = 10
 EXPLORER_TIMEOUT = 20
@@ -146,6 +146,8 @@ def fetch_chain_stats(chain_key, chain, address, max_txs, etherscan_key):
         "symbol": chain.get("symbol", "ETH"),
         "available": False,
         "rpc_available": True,
+        "tx_count_available": False,
+        "balance_available": False,
         "balance": 0.0,
         "tx_count": 0,
         "first_tx": None,
@@ -172,10 +174,19 @@ def fetch_chain_stats(chain_key, chain, address, max_txs, etherscan_key):
     # when either source answers. When only the explorer answered, the
     # nonce/balance stay 0 — unknown, not zero — and the sampled
     # outbound txs rescue the score / checklist, as designed.
+    # BUG fixed in v0.1.8: when only ONE of the two RPC calls failed,
+    # the failed figure was still reported as 0 — a wallet holding
+    # funds showed "0.0000 ETH" (verified 2026-12-09: a mocked
+    # eth_getBalance failure with a working eth_getTransactionCount
+    # printed a 0 balance as fact). The two figures are now tracked
+    # separately (tx_count_available / balance_available) and the
+    # report prints "?" for whichever the RPC did not return.
     rpc_ok = tx_count_hex is not None or balance_hex is not None
     stats["rpc_available"] = rpc_ok
     if rpc_ok:
         stats["available"] = True
+        stats["tx_count_available"] = tx_count_hex is not None
+        stats["balance_available"] = balance_hex is not None
         try:
             stats["tx_count"] = int(tx_count_hex, 16) if tx_count_hex else 0
         except (TypeError, ValueError):
@@ -679,9 +690,22 @@ def print_report(address, solana_address, chain_stats, analysis, solana_stats,
             continue
         first = fmt_date(s["first_tx"])
         last = fmt_date(s["last_tx"])
+        # BUG fixed in v0.1.8: a figure the RPC did not return is
+        # unknown, not zero — it prints as "?" with a caveat instead
+        # of "0" (see fetch_chain_stats). The "(received only)" label
+        # also needs a KNOWN zero nonce: with a failed nonce call the
+        # 0 is unknown, so the label must not fire.
+        txs_str = f"{s['tx_count']:>7}" if s.get("tx_count_available", True) else "?".rjust(7)
+        bal_str = fmt_amount(s["balance"]) if s.get("balance_available", True) else "?"
+        unknowns = []
+        if not s.get("tx_count_available", True):
+            unknowns.append("tx count unknown")
+        if not s.get("balance_available", True):
+            unknowns.append("balance unknown")
         if s["history_available"]:
             hist = f", sampled {s['sampled_txs']} txs"
-            if (s["sampled_txs"] > 0 and s["tx_count"] == 0
+            if (s["sampled_txs"] > 0 and s.get("tx_count_available", True)
+                    and s["tx_count"] == 0
                     and s.get("outgoing_sampled", 0) == 0):
                 # Nonce is 0 but the sample holds received txs: the
                 # wallet only ever received funds on this chain, it
@@ -692,9 +716,13 @@ def print_report(address, solana_address, chain_stats, analysis, solana_stats,
                 # Explorer rescued the chain after the RPC failed: the
                 # 0 tx count / 0 balance above are unknown, not zero.
                 hist += "; RPC unreachable, tx count/balance unknown"
+            elif unknowns:
+                hist += "; " + ", ".join(unknowns)
         else:
             hist = ", history unavailable"
-        print(f"{s['name']:<12} {s['tx_count']:>7} txs | {fmt_amount(s['balance'])} {s['symbol']} | "
+            if unknowns:
+                hist += " (" + ", ".join(unknowns) + ")"
+        print(f"{s['name']:<12} {txs_str} txs | {bal_str} {s['symbol']} | "
               f"first {first} | last {last}{hist}")
     used = [s["name"] for s in chain_stats
             if s["available"] and (s["tx_count"] > 0 or s.get("outgoing_sampled", 0) > 0)]
