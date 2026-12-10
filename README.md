@@ -227,7 +227,24 @@ a high score means an active wallet, nothing more.
   eth_getBalance failure); the tx count and balance are now tracked
   separately and an unavailable figure prints as "?" with a caveat,
   and "(received only)" now requires a known-zero nonce. vitalik.eth
-  re-verified at 80/100 (v0.1.8) — unchanged from the morning run.
+  re-verified at 80/100 (v0.1.8) — unchanged from the morning run. On
+  2026-12-10 the project list was refreshed (Variational registration
+  still open with TGE still targeted Q4 2026 — founder says TGE within
+  December — and the initial cutoff still unannounced as of 9 Dec; Ink
+  still dateless, markets ~13% by 31 Dec 2026 (was ~9%); Polymarket
+  still nothing announced, predict.fun 2% by 31 Dec 2026 / 9% by 30 Jun
+  2027 (live read 10 Dec 00:43 UTC); OpenSea still dateless, markets
+  ~1% by 31 Dec 2026; Soneium 2026 TGE now priced ~1–2%; RISE Ignite
+  week 21 runs 7–13 Dec and pays Tue 15 Dec 14:00 UTC; Arcus Real
+  World Rewards competition 7–21 Dec in progress). No new project was
+  added — no new candidate with a verifiable on-chain check met the bar
+  (FLOP excluded per standing rule). Also fixed (v0.1.9): the Solana
+  balance had the same failure mode as the v0.1.8 EVM fix — when
+  getBalance failed but getSignaturesForAddress answered, the balance
+  printed as "0.0000 SOL" as fact (verified with a mocked getBalance
+  failure); it is now tracked separately (balance_available) and prints
+  as "?" when the RPC did not answer, while a genuine 0-lamport wallet
+  still reports 0. vitalik.eth re-verified at 80/100 (v0.1.9).
 
 ## License
 

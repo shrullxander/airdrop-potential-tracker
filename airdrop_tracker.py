@@ -30,7 +30,7 @@ except ImportError:  # pragma: no cover
     print("Missing dependency: requests. Install it with: pip install -r requirements.txt")
     sys.exit(1)
 
-VERSION = "0.1.8"
+VERSION = "0.1.9"
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 RPC_TIMEOUT = 10
 EXPLORER_TIMEOUT = 20
@@ -447,6 +447,7 @@ def fetch_solana_stats(address, max_signatures=100):
     """Balance + recent signatures via the public Solana RPC (no key)."""
     stats = {
         "available": False,
+        "balance_available": False,
         "balance_sol": 0.0,
         "signature_count_sampled": 0,
         "first_tx": None,
@@ -463,9 +464,17 @@ def fetch_solana_stats(address, max_signatures=100):
     if balance is None and sigs is None:
         return stats
     stats["available"] = True
-    try:
-        stats["balance_sol"] = balance["value"] / 10**9 if isinstance(balance, dict) else 0.0
-    except (TypeError, KeyError):
+    # BUG fixed in v0.1.9: same class as the v0.1.8 EVM fix — when
+    # getBalance failed but getSignaturesForAddress answered, the
+    # balance printed as "0.0000 SOL" as fact (verified 2026-12-10
+    # with a mocked getBalance failure: balance_sol 0.0, no flag).
+    # A failed balance call is now tracked separately and the report
+    # prints "?" instead of a 0 it never saw.
+    if isinstance(balance, dict) and isinstance(balance.get("value"), (int, float)):
+        stats["balance_available"] = True
+        stats["balance_sol"] = balance["value"] / 10**9
+    else:
+        stats["balance_available"] = False
         stats["balance_sol"] = 0.0
     if isinstance(sigs, list) and sigs:
         stats["signature_count_sampled"] = len(sigs)
@@ -749,7 +758,10 @@ def print_report(address, solana_address, chain_stats, analysis, solana_stats,
         if not solana_stats.get("available"):
             print("  unavailable (RPC unreachable)")
         else:
-            print(f"  Balance: {fmt_amount(solana_stats['balance_sol'])} SOL")
+            # BUG fixed in v0.1.9: a failed getBalance call is unknown,
+            # not 0 — it prints as "?" (see fetch_solana_stats).
+            bal_str = fmt_amount(solana_stats['balance_sol']) if solana_stats.get('balance_available', True) else "?"
+            print(f"  Balance: {bal_str} SOL")
             print(f"  Signatures sampled: {solana_stats['signature_count_sampled']}")
             # First/last are the oldest/newest of the sampled signatures,
             # not the wallet's first-ever transaction.
