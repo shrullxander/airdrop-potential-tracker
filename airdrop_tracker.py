@@ -30,7 +30,7 @@ except ImportError:  # pragma: no cover
     print("Missing dependency: requests. Install it with: pip install -r requirements.txt")
     sys.exit(1)
 
-VERSION = "0.1.9"
+VERSION = "0.1.10"
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 RPC_TIMEOUT = 10
 EXPLORER_TIMEOUT = 20
@@ -119,6 +119,15 @@ def rpc_call(url, method, params, timeout=RPC_TIMEOUT):
         try:
             data = resp.json()
         except Exception:
+            return None
+        if not isinstance(data, dict):
+            # A well-formed JSON-RPC response is an object. A bare
+            # array / string from a misbehaving endpoint is not a
+            # result — treat the call as failed, not as data.
+            # BUG fixed in v0.1.10: the .get() below assumed a dict,
+            # so a non-object JSON body crashed the whole run with an
+            # uncaught AttributeError (verified with a mocked array
+            # body) instead of marking that source unavailable.
             return None
         if "error" in data:
             return None
@@ -339,12 +348,19 @@ def _blockscout_txlist(base, address, max_txs):
             # partial sample; a failure before any answer means the
             # explorer was unreachable (None), not "no transactions".
             return out if answered else None
-        result = data.get("result")
+        # BUG fixed in v0.1.10: data.get() assumed a JSON object, so a
+        # non-object body (e.g. a bare array) crashed the whole run
+        # with an uncaught AttributeError (verified with a mocked array
+        # body) instead of marking this chain's history unavailable.
+        result = data.get("result") if isinstance(data, dict) else None
         if isinstance(result, list):
             answered = True
         if not isinstance(result, list) or not result:
             break
-        out.extend(result)
+        # Malformed rows (non-objects) are dropped: downstream code
+        # calls tx.get(...) on every sampled row, so one bad row must
+        # not crash the analysis of the rest.
+        out.extend(t for t in result if isinstance(t, dict))
         if len(result) < per_page:
             break
         page += 1
@@ -379,12 +395,15 @@ def _etherscan_txlist(chain_id, address, max_txs, api_key):
             data = resp.json()
         except Exception:
             return out if answered else None
-        result = data.get("result")
+        result = data.get("result") if isinstance(data, dict) else None
         if isinstance(result, list):
             answered = True
         if not isinstance(result, list) or not result:
             break
-        out.extend(result)
+        # Same v0.1.10 hardening as the Blockscout fetcher: drop
+        # non-object rows so one malformed entry cannot crash the
+        # analysis of the rest.
+        out.extend(t for t in result if isinstance(t, dict))
         if len(result) < per_page:
             break
         page += 1
@@ -485,10 +504,15 @@ def fetch_solana_stats(address, max_signatures=100):
         # Inspect a few recent transactions for program interactions.
         programs = {}
         for sig in sigs[:15]:
+            # v0.1.10: a malformed signature entry (non-object, or no
+            # "signature" key) must be skipped, not crash the run.
+            sig_id = sig.get("signature") if isinstance(sig, dict) else None
+            if not sig_id:
+                continue
             tx = rpc_call(
                 SOLANA_RPC,
                 "getTransaction",
-                [sig["signature"], {"encoding": "jsonParsed", "maxSupportedTransactionVersion": 0}],
+                [sig_id, {"encoding": "jsonParsed", "maxSupportedTransactionVersion": 0}],
                 timeout=15,
             )
             if not tx:

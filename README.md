@@ -244,7 +244,30 @@ a high score means an active wallet, nothing more.
   printed as "0.0000 SOL" as fact (verified with a mocked getBalance
   failure); it is now tracked separately (balance_available) and prints
   as "?" when the RPC did not answer, while a genuine 0-lamport wallet
-  still reports 0. vitalik.eth re-verified at 80/100 (v0.1.9).
+  still reports 0. vitalik.eth re-verified at 80/100 (v0.1.9). On
+  2026-12-11 the project list was refreshed (Variational registration
+  still open with TGE still targeted Q4 2026 and the initial cutoff still
+  unannounced as of 10 Dec; Ink still dateless, markets ~8-9% by 31 Dec
+  2026 (was ~13%); Polymarket still nothing announced, predict.fun 2% by
+  31 Dec 2026 / 11% by 30 Jun 2027 (live read 11 Dec 00:39 UTC);
+  Polymarket US launched 2 Dec 2025; OpenSea still dateless, markets ~1%
+  by 31 Dec 2026, 7% by 31 Mar 2027, 22% by 30 Jun 2027 (Cleus 9 Dec);
+  Soneium 2026 TGE now priced ~1% (was ~1-2%); RISE Ignite week 21 runs
+  7-13 Dec and pays Tue 15 Dec; Arcus Real World Rewards competition 7-21
+  Dec in progress, winners named by Wed 23 Dec, prizes paid 30 Dec;
+  Jupiter Santa's Rally trading competition 10-23 Dec 2026, up to $50K
+  pool). No new project was added — Lighter's Robinhood Chain points
+  (11M LIT pool) are off-chain weekly drops with no verifiable on-chain
+  participation check and LIT already trades since Dec 2025, and Extended
+  XTEN is a claim for existing Xpoints holders, not farmable (FLOP
+  excluded per standing rule). Also fixed (v0.1.10): a malformed
+  (non-object) JSON body from any RPC or explorer crashed the whole run
+  with an uncaught AttributeError — the response is now validated as an
+  object and treated as a failed call, malformed txlist rows are dropped
+  instead of crashing the analysis, and malformed Solana signature
+  entries are skipped; verified with mocked array-body responses (4/4
+  probes pass). vitalik.eth re-verified at 80/100 (v0.1.10) — unchanged
+  from v0.1.9.
 
 ## License
 
