@@ -268,6 +268,31 @@ a high score means an active wallet, nothing more.
   entries are skipped; verified with mocked array-body responses (4/4
   probes pass). vitalik.eth re-verified at 80/100 (v0.1.10) — unchanged
   from v0.1.9.
+  On 2026-12-12 the project list was refreshed (12 projects, no
+  adds/removes): Polymarket still nothing announced, predict.fun 2% by
+  31 Dec 2026 / 12% by 30 Jun 2027 (live read 12 Dec 01:13 UTC, was
+  11%); OpenSea still dateless, markets <1% by 31 Dec 2026, 7% by
+  31 Mar 2027, 21% by 30 Jun 2027, 33% by 31 Dec 2027 (Cleus 11 Dec);
+  Ink still no TGE date found (~8-9% by 31 Dec 2026 as of 10 Dec;
+  cPen's unrelated BSC INK Phase 2 date, 11 Dec, has passed); Arcus
+  Season 1 week 10 paid 250,000 points on 9 Dec, next drop Wed 16 Dec,
+  Real World Rewards to 21 Dec 23:59 UTC with a $100,000 RWA-perp
+  taker-volume minimum; Zora Weekly Trader Rewards ($150,000 in ZORA
+  to the top 50 weekly, claim within 14 days, official support page);
+  Base still no token/airdrop announced (markets <1% by 31 Dec 2026,
+  16% by 30 Jun 2027); RISE week 21 runs 7-13 Dec and pays Tue 15 Dec.
+  Variational/Jupiter/Soneium/Unichain/Berachain had no verified change
+  (FLOP excluded per standing rule). Also fixed (v0.1.11): a chain
+  that was "available" via its balance alone while the nonce call
+  failed reported its chain-activity checklist task as TODO "only 0
+  txs" as fact, even though the true count was unknown (verified with
+  a mocked balance-only chain); below-need is now UNKNOWN unless the
+  nonce answered or the explorer returned a genuinely empty history,
+  while a sampled-outgoing rescue still reports DONE. vitalik.eth
+  re-verified at 73/100 (v0.1.11) — down from 80 on explorer variance,
+  not the fix: the Ethereum sample stopped at 200 txs (a later
+  explorer page failed), so only 15 distinct counterparties and no
+  bridge were seen in the sample.
 
 ## License
 
