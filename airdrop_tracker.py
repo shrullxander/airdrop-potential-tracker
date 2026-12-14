@@ -30,7 +30,7 @@ except ImportError:  # pragma: no cover
     print("Missing dependency: requests. Install it with: pip install -r requirements.txt")
     sys.exit(1)
 
-VERSION = "0.1.11"
+VERSION = "0.1.13"
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 RPC_TIMEOUT = 10
 EXPLORER_TIMEOUT = 20
@@ -414,6 +414,21 @@ def _etherscan_txlist(chain_id, address, max_txs, api_key):
 
 # ---------------------------------------------------------------- tx analysis
 
+def _tx_failed(tx):
+    """True when the explorer marks the tx as reverted/failed.
+
+    Blockscout/Etherscan txlist rows carry isError ("1" = failed) and
+    txreceipt_status ("0" = failed, "" on pre-Byzantium txs). A failed
+    tx still proves the wallet was active (it counts toward the nonce,
+    active days and counterparties), but it did not bridge, swap or
+    trade — so it must not satisfy bridge/DEX/contract checks.
+    BUG fixed in v0.1.12: a wallet whose only Seaport/bridge txs had
+    reverted still reported those checklist tasks DONE (verified
+    2026-12-13 with mocked reverted txlist rows).
+    """
+    return str(tx.get("isError", "")) == "1" or str(tx.get("txreceipt_status", "")) == "0"
+
+
 def analyze_txs(chain_stats, contracts, address):
     """Summarise sampled transactions: distinct protocols, bridges, DEX use.
 
@@ -436,7 +451,7 @@ def analyze_txs(chain_stats, contracts, address):
                 continue  # inbound transfer to the wallet, not its activity
             if to:
                 counterparties.add(to)
-                entry = contracts.get(to)
+                entry = contracts.get(to) if not _tx_failed(tx) else None
                 if entry:
                     label = entry["label"]
                     label_hits.setdefault(label, {"category": entry.get("category", "other"), "count": 0})
@@ -524,9 +539,19 @@ def fetch_solana_stats(address, max_signatures=100):
 
 
 def _solana_program_ids(tx):
-    """Collect program IDs from a jsonParsed transaction (top-level + inner)."""
+    """Collect program IDs from a jsonParsed transaction (top-level + inner).
+
+    A failed transaction (meta.err set) executed no program successfully,
+    so it credits none — the Solana counterpart of the v0.1.12 EVM
+    reverted-tx fix. BUG fixed in v0.1.13: a wallet whose only Jupiter
+    transaction had failed still reported the Jupiter task DONE
+    (verified 2026-12-14 with a mocked meta.err transaction).
+    """
     ids = []
     try:
+        meta = tx.get("meta") or {}
+        if meta.get("err") is not None:
+            return ids
         msg = tx["transaction"]["message"]
         for ix in msg.get("instructions", []):
             pid = ix.get("programId")
@@ -608,7 +633,9 @@ def evaluate_projects(projects, chain_stats, analysis, solana_stats):
         seen = contracts_by_chain.setdefault(stats["key"], set())
         for tx in stats.get("txs", []):
             to = (tx.get("to") or "").lower()
-            if to:
+            # v0.1.12: a reverted tx to a contract is not a successful
+            # interaction with it (see _tx_failed).
+            if to and not _tx_failed(tx):
                 contracts_seen.add(to)
                 seen.add(to)
     labels_seen = set(analysis["labels"])

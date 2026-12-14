@@ -293,6 +293,69 @@ a high score means an active wallet, nothing more.
   not the fix: the Ethereum sample stopped at 200 txs (a later
   explorer page failed), so only 15 distinct counterparties and no
   bridge were seen in the sample.
+  On 2026-12-13 the project list was refreshed (12 projects, no
+  adds/removes) with market odds re-read live from Polymarket's public
+  Gamma API (~03:27 UTC): Ink token by 31 Dec 2026 now 1.8% (was
+  ~8-9% on 10 Dec; 72.5% by 31 Mar 2027), still no TGE date found;
+  Variational token by 31 Dec 2026 priced 75.9%, registration still
+  open, initial cutoff still unannounced in sources checked; OpenSea
+  SEA 0.7% by 31 Dec 2026, 7% by 31 Mar 2027, 20.5% by 30 Jun 2027,
+  34% by 31 Dec 2027, still no new SEA date; Soneium 0.55% by
+  31 Dec 2026, 68.5% by 31 Dec 2027; Base <1% by 31 Dec 2026, 16% by
+  30 Jun 2027, still nothing announced; RISE 13.5% by 31 Dec 2026,
+  Ignite week 21 runs 7-13 Dec and pays Tue 15 Dec. Polymarket's own
+  token odds could not be re-read (predict.fun's public API returned
+  401), so the 12 Dec read (2% by 31 Dec 2026, 12% by 30 Jun 2027)
+  is kept and labelled as such. Arcus next points drop Wed 16 Dec,
+  Real World Rewards to 21 Dec; Jupiter Santa's Rally to 23 Dec, Q3
+  ASR claims to 12 Jan 2027; Zora/Unichain/Berachain had no verified
+  change (official sites reachable, no new announcement found;
+  general web search was bot-blocked from this network, so absence
+  is not proof; FLOP excluded per standing rule). Also fixed
+  (v0.1.12): a reverted transaction counted as a successful
+  bridge/DEX/contract interaction — a wallet whose only Seaport or
+  bridge txs had failed reported those checklist tasks DONE
+  (verified with mocked reverted txlist rows, `isError=1` /
+  `txreceipt_status=0`); failed txs still count as activity (nonce,
+  active days, counterparties) but no longer satisfy
+  bridge/DEX/contract checks, while successful and pre-Byzantium
+  (empty receipt status) txs still count. vitalik.eth re-verified
+  at 79/100 (v0.1.12) — up from 73 on explorer variance, not the
+  fix: the Ethereum sample reached the full 500 txs this run (46
+  distinct counterparties), though history was still unavailable on
+  most other chains and no bridge appeared in the sample.
+  On 2026-12-14 the project list was refreshed (12 projects, no
+  adds/removes) with market odds re-read live from Polymarket's public
+  Gamma API (~03:26 UTC): Ink token by 31 Dec 2026 now 1.6% (was
+  1.8% on 13 Dec; 72.5% by 31 Mar 2027), still no TGE date found;
+  Variational token by 31 Dec 2026 now 63.6% (was 75.9%), registration
+  still open, initial cutoff still unannounced in sources checked;
+  OpenSea SEA 0.55% by 31 Dec 2026 (was 0.7%), 7% by 31 Mar 2027, 21%
+  by 30 Jun 2027 (was 20.5%), 34% by 31 Dec 2027, still no new SEA
+  date; Soneium 0.55% by 31 Dec 2026, 68.5% by 31 Dec 2027 (both
+  unchanged); Base 0.15% by 31 Dec 2026 (was 0.05%), 16% by 30 Jun
+  2027, still nothing announced; RISE 13.5% by 31 Dec 2026
+  (unchanged), Ignite week 21 ran 7-13 Dec and pays Tue 15 Dec.
+  Polymarket's own token odds could not be re-read (predict.fun's
+  public API returned 401 again), so the 12 Dec read (2% by 31 Dec
+  2026, 12% by 30 Jun 2027) is kept and labelled as such. Arcus next
+  points drop Wed 16 Dec, Real World Rewards to 21 Dec; Jupiter
+  Santa's Rally to 23 Dec, Q3 ASR claims to 12 Jan 2027;
+  Zora/Unichain/Berachain had no verified change (official sites
+  reachable except Berachain, which returned 429; no new announcement
+  found in sources checked, so absence is not proof; FLOP excluded
+  per standing rule). Also fixed (v0.1.13): the Solana counterpart of
+  the v0.1.12 reverted-tx fix — a failed Solana transaction
+  (`meta.err` set) still credited its programs, so a wallet whose
+  only Jupiter transaction had failed reported the Jupiter task DONE
+  (verified with a mocked `meta.err` transaction); failed Solana txs
+  now credit no programs, while successful (including inner
+  instructions) and meta-less txs still count. vitalik.eth
+  re-verified at 79/100 (v0.1.13) — unchanged from v0.1.12: the
+  Ethereum sample reached the full 500 txs (46 distinct
+  counterparties), history was unavailable on most other chains, and
+  no bridge appeared in the sample; the Solana fix does not affect
+  this EVM-only run.
 
 ## License
 
