@@ -30,7 +30,7 @@ except ImportError:  # pragma: no cover
     print("Missing dependency: requests. Install it with: pip install -r requirements.txt")
     sys.exit(1)
 
-VERSION = "0.1.13"
+VERSION = "0.1.14"
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 RPC_TIMEOUT = 10
 EXPLORER_TIMEOUT = 20
@@ -447,9 +447,16 @@ def analyze_txs(chain_stats, contracts, address):
     for stats in chain_stats:
         for tx in stats.get("txs", []):
             to = (tx.get("to") or "").lower()
-            if to == address:
+            # BUG fixed in v0.1.14: a self-transfer (from == to == wallet)
+            # was skipped as if it were inbound, so its active day was
+            # lost even though the wallet sent it (verified 2026-12-15
+            # with a mocked self-transfer: active_days 0). Only a tx
+            # sent by someone else to the wallet is inbound. A
+            # self-transfer still counts as activity below, but the
+            # wallet is not its own counterparty / protocol.
+            if to == address and (tx.get("from") or "").lower() != address:
                 continue  # inbound transfer to the wallet, not its activity
-            if to:
+            if to and to != address:
                 counterparties.add(to)
                 entry = contracts.get(to) if not _tx_failed(tx) else None
                 if entry:

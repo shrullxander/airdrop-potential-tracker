@@ -357,6 +357,41 @@ a high score means an active wallet, nothing more.
   no bridge appeared in the sample; the Solana fix does not affect
   this EVM-only run.
 
+  On 2026-12-15 the project list was refreshed (12 projects, no
+  adds/removes) with market odds re-read live from Polymarket's public
+  Gamma API (~03:25 UTC): Ink token by 31 Dec 2026 now 2.55% (was
+  1.6% on 14 Dec; 72.5% by 31 Mar 2027), still no TGE date found;
+  Variational token by 31 Dec 2026 now 67.55% (was 63.6%),
+  registration still open, initial cutoff still unannounced in sources
+  checked, week 52 paid 150,000 points to 28,243 accounts with the
+  next drop 18 Dec; OpenSea SEA 0.65% by 31 Dec 2026 (was 0.55%), 7%
+  by 31 Mar 2027, 18.5% by 30 Jun 2027 (was 21%), 33.5% by 31 Dec
+  2027 (was 34%), still no new SEA date; Soneium 0.55% by 31 Dec
+  2026, 68.5% by 31 Dec 2027 (both unchanged); Base 0.5% by 31 Dec
+  2026 (was 0.15%), 15.5% by 30 Jun 2027 (was 16%), still nothing
+  announced; RISE 7.15% by 31 Dec 2026 (was 13.5%), Ignite week 21
+  ran 7-13 Dec and pays Tue 15 Dec 14:00 UTC. Polymarket's own token
+  is still unannounced (help centre unchanged 14 Dec per a secondary
+  check); predict.fun odds via a secondary live read 15 Dec 00:06 UTC
+  are now 1% by 31 Dec 2026 and 11% by 30 Jun 2027 (was 2% / 12% on
+  12 Dec). The Ink task was corrected: Nado points ended 13 Nov 2026,
+  so the live Ink Points avenues are Kraken Pro and Tydro. Arcus next
+  points drop Wed 16 Dec, Real World Rewards to 21 Dec; Jupiter
+  Santa's Rally to 23 Dec, Q3 ASR claims to 12 Jan 2027;
+  Zora/Unichain/Berachain had no verified change in sources checked
+  (absence is not proof; FLOP excluded per standing rule). Also fixed
+  (v0.1.14): a self-transfer (from == to == the wallet) was skipped
+  as if it were an inbound transfer, so its active day was lost even
+  though the wallet sent it (verified with a mocked self-transfer:
+  active_days 0); self-transfers now count as activity, without
+  counting the wallet as its own counterparty or protocol, while
+  genuinely inbound transfers still count for nothing. vitalik.eth
+  re-verified at 78/100 (v0.1.14) — down 1 from 79 on sampled
+  variance, not the fix: the Ethereum sample reached the full 500 txs
+  but held 44 distinct counterparties (was 46), history was
+  unavailable on most other chains, and no bridge appeared in the
+  sample.
+
 ## License
 
 MIT — see [LICENSE](LICENSE).
