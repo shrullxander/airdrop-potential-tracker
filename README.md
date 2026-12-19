@@ -391,6 +391,39 @@ a high score means an active wallet, nothing more.
   but held 44 distinct counterparties (was 46), history was
   unavailable on most other chains, and no bridge appeared in the
   sample.
+  On 2026-12-19 the project list was refreshed (12 projects, no
+  adds/removes): Ink had a material change — the Ink Foundation's
+  16 Dec 2026 token preview plans the INK TGE for Q1 2027 (no exact
+  date; previously no TGE date at all), with a 1B fixed supply and an
+  initial allocation of 50% ecosystem / 37% network / 10% team / 3%
+  public sale (allocations and timing subject to change,
+  points-to-INK conversion unannounced). Variational registration is
+  still open with the TGE still targeted Q4 2026 and no exact date or
+  initial cutoff found in sources checked 19 Dec; week 53 paid
+  150,000 points to 25,316 accounts, and markets now price a token
+  by 31 Dec 2026 at ~42% (Cleus live read 19 Dec 02:14 UTC, was
+  67.55% on 15 Dec). Arcus Season 1 is live with the next points drop
+  Wed 23 Dec and Real World Rewards to 21 Dec; RISE Ignite week 21
+  paid 15 Dec with the next drop Tue 22 Dec; Jupiter Santa's Rally
+  runs to 23 Dec with Q3 ASR claims to 12 Jan 2027. OpenSea still has
+  no new SEA date (checked 15 Dec), Polymarket still has nothing
+  announced (help centre unchanged 15 Dec), Soneium still has no TGE
+  date (checked 13 Dec), Base still has nothing announced (checked
+  15 Dec), and Zora/Unichain/Berachain had no verified change in
+  sources checked 19 Dec (absence is not proof; FLOP excluded per
+  standing rule). Prediction-market odds for projects other than
+  Variational were not re-read on 19 Dec and keep their 15 Dec
+  labels. Also fixed (v0.1.15): a malformed (non-object) Solana
+  signature entry crashed the run with an uncaught AttributeError in
+  the first/last-timestamp scan, before the v0.1.10 skip in the
+  program-inspection loop could run (verified with a mocked string
+  entry); only object entries with a numeric `blockTime` now feed
+  first/last, while normal entries are unchanged. vitalik.eth
+  re-verified at 72/100 (v0.1.15) — down from 78 on explorer
+  variance, not the fix: Ethereum history was unavailable this run
+  (0 sampled txs, was the full 500), leaving 13 distinct
+  counterparties and no bridge in the sample; the Solana fix does
+  not affect this EVM-only run.
 
 ## License
 

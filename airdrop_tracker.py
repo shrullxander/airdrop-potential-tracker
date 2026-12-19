@@ -30,7 +30,7 @@ except ImportError:  # pragma: no cover
     print("Missing dependency: requests. Install it with: pip install -r requirements.txt")
     sys.exit(1)
 
-VERSION = "0.1.14"
+VERSION = "0.1.15"
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 RPC_TIMEOUT = 10
 EXPLORER_TIMEOUT = 20
@@ -519,7 +519,15 @@ def fetch_solana_stats(address, max_signatures=100):
         stats["balance_sol"] = 0.0
     if isinstance(sigs, list) and sigs:
         stats["signature_count_sampled"] = len(sigs)
-        times = [s.get("blockTime") for s in sigs if s.get("blockTime")]
+        # BUG fixed in v0.1.15: a malformed signature entry (non-object)
+        # crashed here with an uncaught AttributeError before the
+        # v0.1.10 skip in the loop below could ever run (verified
+        # 2026-12-19 with a mocked string entry in the sig list).
+        # Only object entries with a numeric blockTime feed first/last.
+        times = [s["blockTime"] for s in sigs
+                 if isinstance(s, dict)
+                 and isinstance(s.get("blockTime"), (int, float))
+                 and s["blockTime"]]
         if times:
             stats["first_tx"] = min(times)
             stats["last_tx"] = max(times)
