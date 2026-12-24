@@ -30,7 +30,7 @@ except ImportError:  # pragma: no cover
     print("Missing dependency: requests. Install it with: pip install -r requirements.txt")
     sys.exit(1)
 
-VERSION = "0.1.15"
+VERSION = "0.1.16"
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 RPC_TIMEOUT = 10
 EXPLORER_TIMEOUT = 20
@@ -74,10 +74,35 @@ def load_env_file(path):
     return env
 
 
+def _valid_ts(value):
+    """Epoch seconds from an explorer/RPC field, or None if malformed.
+
+    BUG fixed in v0.1.16: timestamp fields were assumed to be digit
+    strings in a sane range, so an integer timeStamp crashed
+    analyze_txs with AttributeError ('int' has no isdigit) and an
+    out-of-range value crashed the whole run in fromtimestamp
+    (verified 2026-12-23 with mocked txlist rows). Accept digit
+    strings and numbers, reject bools/non-numerics and anything
+    outside 1970-2100; a malformed timestamp then costs only that
+    row's date, not the report.
+    """
+    if isinstance(value, bool):
+        return None
+    if isinstance(value, str):
+        if not value.isdigit():
+            return None
+        value = int(value)
+    if not isinstance(value, (int, float)):
+        return None
+    ts = int(value)
+    return ts if 0 < ts < 4102444800 else None  # before 2100-01-01 UTC
+
+
 def fmt_date(ts):
-    if not ts:
+    ts = _valid_ts(ts)
+    if ts is None:
         return "-"
-    return datetime.fromtimestamp(int(ts), tz=timezone.utc).strftime("%Y-%m-%d")
+    return datetime.fromtimestamp(ts, tz=timezone.utc).strftime("%Y-%m-%d")
 
 
 def fmt_amount(value, decimals=4):
@@ -224,8 +249,8 @@ def fetch_chain_stats(chain_key, chain, address, max_txs, etherscan_key):
         stats["outgoing_sampled"] = sum(
             1 for t in txs if (t.get("from") or "").lower() == address
         )
-        stamps = [int(t["timeStamp"]) for t in txs
-                if t.get("timeStamp", "").isdigit()
+        stamps = [ts for t in txs
+                if (ts := _valid_ts(t.get("timeStamp"))) is not None
                 and (t.get("from") or "").lower() == address]
         if stamps:
             # Only transactions the wallet SENT count as its activity:
@@ -259,9 +284,9 @@ def _first_tx_from_result(result, address):
     if isinstance(result, list):
         for tx in result:
             if (tx.get("from") or "").lower() == address:
-                ts = tx.get("timeStamp", "")
-                if ts.isdigit():
-                    return int(ts)
+                ts = _valid_ts(tx.get("timeStamp"))
+                if ts is not None:
+                    return ts
     return None
 
 
@@ -467,9 +492,9 @@ def analyze_txs(chain_stats, contracts, address):
                         bridge_hits[label] = bridge_hits.get(label, 0) + 1
                     if entry.get("category") == "dex":
                         dex_hits[label] = dex_hits.get(label, 0) + 1
-            ts = tx.get("timeStamp", "")
-            if ts.isdigit():
-                active_days.add(datetime.fromtimestamp(int(ts), tz=timezone.utc).date())
+            ts = _valid_ts(tx.get("timeStamp"))
+            if ts is not None:
+                active_days.add(datetime.fromtimestamp(ts, tz=timezone.utc).date())
     return {
         "distinct_counterparties": len(counterparties),
         "labels": dict(sorted(label_hits.items(), key=lambda kv: -kv[1]["count"])),
@@ -524,10 +549,8 @@ def fetch_solana_stats(address, max_signatures=100):
         # v0.1.10 skip in the loop below could ever run (verified
         # 2026-12-19 with a mocked string entry in the sig list).
         # Only object entries with a numeric blockTime feed first/last.
-        times = [s["blockTime"] for s in sigs
-                 if isinstance(s, dict)
-                 and isinstance(s.get("blockTime"), (int, float))
-                 and s["blockTime"]]
+        times = [ts for s in sigs if isinstance(s, dict)
+                 and (ts := _valid_ts(s.get("blockTime"))) is not None]
         if times:
             stats["first_tx"] = min(times)
             stats["last_tx"] = max(times)

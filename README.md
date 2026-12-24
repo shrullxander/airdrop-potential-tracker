@@ -425,6 +425,42 @@ a high score means an active wallet, nothing more.
   counterparties and no bridge in the sample; the Solana fix does
   not affect this EVM-only run.
 
+  On 2026-12-23 the project list was refreshed (12 projects, no
+  adds/removes) with market odds re-read live from Polymarket's public
+  Gamma API (~03:24 UTC): Variational token by 31 Dec 2026 now 29.25%
+  (was ~42% on 19 Dec), registration still open to 27 Feb 2027 with
+  still no TGE date or initial cutoff found (checked 21 Dec); Ink
+  0.15% by 31 Dec 2026 and 72.5% by 31 Mar 2027, TGE still planned
+  Q1 2027 with no exact date; OpenSea SEA 0.15% by 31 Dec 2026 (was
+  0.65%), 6% by 31 Mar 2027, 19% by 30 Jun 2027, 28% by 31 Dec 2027,
+  still no new date (checked 20 Dec); Soneium 1.4% by 31 Dec 2026
+  (was 0.55%), 63% by 31 Dec 2027 (was 68.5%), still no TGE date;
+  Base 0.15% by 31 Dec 2026 (was 0.5%), 12% by 30 Jun 2027 (was
+  15.5%), 31% by 31 Dec 2027, still nothing announced (checked
+  15 Dec); RISE 2% by 31 Dec 2026 (was 7.15%), 48.5% by 31 Mar 2027,
+  Ignite live (checked 22 Dec) with the next drop Tue 29 Dec. Arcus
+  Season 1 is live with a points drop Wed 23 Dec; Real World Rewards
+  ended 21 Dec, winners due 23 Dec, prizes paid 30 Dec. Jupiter
+  Santa's Rally ends 23 Dec, Q3 ASR claims to 12 Jan 2027.
+  Polymarket still has nothing announced (checked 21 Dec);
+  predict.fun's public API returned 401, so its 15 Dec odds (1% by
+  31 Dec 2026, 11% by 30 Jun 2027) are kept and labelled as such.
+  Zora/Unichain/Berachain had no verified change in sources checked
+  23 Dec (absence is not proof; FLOP excluded per standing rule).
+  Also fixed (v0.1.16): a malformed explorer timestamp crashed the
+  whole run — an integer `timeStamp` raised AttributeError in the
+  active-days scan and an out-of-range value raised OSError in
+  `fromtimestamp` (verified with mocked txlist rows); timestamps are
+  now validated (digit strings and numbers accepted, bools/garbage/
+  out-of-range ignored) in the chain-stats, first-tx, active-days,
+  Solana and date-formatting paths, with offline regression tests in
+  `test_airdrop_tracker.py` (6 tests). vitalik.eth re-verified at 55/100 (v0.1.16) — down from 72 on
+  explorer variance, not the fix: history was unavailable on every
+  chain except zkSync Era (500 sampled txs, received only), leaving
+  0 distinct counterparties, no bridge and no first-transaction age
+  points in the sample, while RPC tx counts/balances answered on
+  all 20 chains (8 chains used).
+
 ## License
 
 MIT — see [LICENSE](LICENSE).
